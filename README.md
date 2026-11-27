@@ -61,6 +61,7 @@ agent-ledger 换一条路：**不共享会话，只共享一份文件。**
 | 治理规矩 | [docs/governance.md](docs/governance.md) | 单一事实源、写入分工、地盘划分 |
 | 安全模型 | [docs/security-model.md](docs/security-model.md) | 最小授权、记忆只读、凭据隔离，以及为什么不用凭据托管模式 |
 | 验收清单 | [docs/verification.md](docs/verification.md) | 规则落盘怎么验、回执怎么查、实测失败模式 FAQ |
+| 上下文卫生 | [docs/context-hygiene.md](docs/context-hygiene.md) | 短会话 + 限输出：为什么智能体越干越慢，以及为什么这条要用规矩而不是插件/技能实现 |
 
 ## 参考实现（如实注明）
 
