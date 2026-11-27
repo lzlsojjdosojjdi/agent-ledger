@@ -1,0 +1,110 @@
+# agent-ledger《双智能体共享账本》
+
+> **共享数据，不共享脑子。**
+> Share the data, not the brain.
+
+## English summary
+
+agent-ledger is a protocol and template set for letting a cloud agent and a local
+agent collaborate through one shared folder. The two agents do **not** share
+conversation context, session credentials, or a merged memory. They share exactly
+one thing: a human-readable ledger document (current state / todos / hard rules /
+governance / receipt area) that both sides read and write under strict rules.
+The cloud agent owns the document body; the local agent only appends receipts.
+Credentials never enter the ledger. This repository contains the protocol and
+templates only — the transport layer and the local agent platform are third-party
+projects (see "Reference implementation").
+
+## 解决什么问题
+
+同时用两个智能体的人，每天都在手动搬运上下文：在 A 窗口问完，把结论复制到 B 窗口；
+B 干完活，再把结果粘回 A。更糟的是两边各记各的，状态对不上时谁也不知道听谁的。
+
+常见的"解决方案"是把两个账号的会话凭据交给一个中间程序托管，让它冒充用户在两边转发消息。
+那等于把账号本身交出去——见 [安全模型](docs/security-model.md)。
+
+agent-ledger 换一条路：**不共享会话，只共享一份文件。**
+
+- 云端智能体（`<CLOUD_AGENT>`）：长于记忆、规划、审查，但碰不到你的电脑。
+- 本地智能体（`<LOCAL_AGENT>`）：就在你的电脑上，能跑命令、改配置、操作软件，但没有跨会话的全局视角。
+- 两者通过一个共享文件夹（`<SHARED_FOLDER>`）里的一份交接文档协作：状态写在文档里，
+  活派在文档里，结果以"回执"形式追加回文档里。用户的新决定先落文档，再视为生效。
+
+## 结构示意
+
+```
+                        用户（唯一的指令来源）
+                       /                      \
+              直接下令                        直接下令
+             /                                  \
+   <CLOUD_AGENT>                          <LOCAL_AGENT>
+   云端：记忆 / 规划 / 审查                 本地：执行 / 操作 / 落地
+             \                                  /
+              \      <SHARED_FOLDER>           /
+               └──  handoff-doc.md（账本）───┘
+                    ├─ 当前状态   （云端维护）
+                    ├─ 待办       （云端维护）
+                    ├─ 硬规矩     （云端维护）
+                    ├─ 治理规矩   （双方遵守）
+                    └─ 回执区     （本地只许在此追加）
+
+   传输层：文件夹级授权的文件连接器（见"参考实现"）
+   凭据：  只走连接器自身的安全交付渠道，永不进账本
+```
+
+## 核心组件
+
+| 组件 | 文件 | 作用 |
+| --- | --- | --- |
+| 交接文档模板 | [templates/handoff-doc.md](templates/handoff-doc.md) | 账本本体：状态、待办、硬规矩、治理规矩、回执区 |
+| 本地智能体指令模板 | [templates/local-agent-instruction.md](templates/local-agent-instruction.md) | 让本地智能体认账本的五条指令，含 DSH/Mnemon 版与通用版 |
+| 治理规矩 | [docs/governance.md](docs/governance.md) | 单一事实源、写入分工、地盘划分 |
+| 安全模型 | [docs/security-model.md](docs/security-model.md) | 最小授权、记忆只读、凭据隔离，以及为什么不用凭据托管模式 |
+| 验收清单 | [docs/verification.md](docs/verification.md) | 规则落盘怎么验、回执怎么查、实测失败模式 FAQ |
+
+## 参考实现（如实注明）
+
+本仓库只提供**协议与模板**，不含传输层与平台代码，也不声称拥有它们：
+
+- **传输层**：MuseLink（第三方开源项目）——运行在本地电脑上的连接器程序，
+  以文件夹为单位授权，经隧道向云端智能体开放指定文件夹的读 / 写 / 搜索，
+  专用令牌通过安全卡片交付。本协议对传输层的要求是通用的：
+  任何"文件夹级授权 + 可撤销令牌"的通道都可以替换它。
+- **本地平台**：DSH（本地智能体桌面应用），其记忆层为 Mnemon
+  （明文记忆文件 + 向量存储引擎）。模板中的 DSH/Mnemon 版指令针对它的
+  运行时记忆机制编写；通用版适用于任何带持久化指令区的本地智能体。
+- **云端智能体**：任何能通过连接器读写共享文件夹的云端助手。
+
+参考实现已完整跑通并实测验收（连接、写入、读回比对、规则落盘、会话轨迹可读），
+失败模式记录在 [docs/verification.md](docs/verification.md)。
+
+## 快速开始
+
+1. **建共享文件夹**：在本地新建一个专用文件夹 `<SHARED_FOLDER>`，
+   只放账本和交换文件，不放任何其他东西。
+2. **放账本**：把 `templates/handoff-doc.md` 复制进 `<SHARED_FOLDER>`，
+   按占位符填好双方的名称与分工。
+3. **最小授权**：在连接器里只授权 `<SHARED_FOLDER>` 这一个文件夹
+   （需要看本地智能体记忆时，可另行只读授权其记忆目录 `<LOCAL_MEMORY_DIR>`）。
+   绝不授权整盘。命令执行通道保持关闭。
+4. **交付令牌**：连接器的专用令牌只通过它自身的安全交付界面交给云端，
+   不经过聊天、不写入任何文件。
+5. **给本地智能体下指令**：按 `templates/local-agent-instruction.md`
+   选对应版本，把五条指令交给本地智能体，并让它写入**注入式**持久化位置
+   （每个新会话自动加载的那种），不要只存进可检索的记忆库。
+6. **验收**：按 `docs/verification.md` 逐项验：连接通、账本写入后读回一致、
+   新开一个本地会话看它是否自动先读账本、规则确实落在持久化文件里。
+7. **日常运行**：云端维护账本正文；本地干完活在回执区追加一行；
+   用户的新决定先改账本，再通知双方。
+
+## 纪律摘要
+
+- 账本里只放工作知识。账号、密码、令牌、Cookie、验证码、证件信息、个人资料，
+  一律不写（见安全模型）。
+- 对方智能体的记忆文件**只读不改**——它有自己的索引与同步机制，
+  外部手改会把它的记忆改脱节。要传的信息走账本，由对方自己摄入。
+- 一次只改一个变量；数字与状态以实测为准，没测到就写"未测"，不推测填空。
+
+## 许可证
+
+MIT，见 [LICENSE](LICENSE)。
