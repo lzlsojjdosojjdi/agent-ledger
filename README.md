@@ -57,7 +57,7 @@ agent-ledger 换一条路：**不共享会话，只共享一份文件。**
 | 组件 | 文件 | 作用 |
 | --- | --- | --- |
 | 交接文档模板 | [templates/handoff-doc.md](templates/handoff-doc.md) | 账本本体：状态、待办、硬规矩、治理规矩、回执区 |
-| 本地智能体指令模板 | [templates/local-agent-instruction.md](templates/local-agent-instruction.md) | 让本地智能体认账本的五条指令，含 DSH/Mnemon 版与通用版 |
+| 本地智能体指令模板 | [templates/local-agent-instruction.md](templates/local-agent-instruction.md) | 让本地智能体认账本的五条指令，含 DSH/Mnemon 版、通用版与 Codex/AGENTS.md 版 |
 | 治理规矩 | [docs/governance.md](docs/governance.md) | 单一事实源、写入分工、地盘划分 |
 | 安全模型 | [docs/security-model.md](docs/security-model.md) | 最小授权、记忆只读、凭据隔离，以及为什么不用凭据托管模式 |
 | 验收清单 | [docs/verification.md](docs/verification.md) | 规则落盘怎么验、回执怎么查、实测失败模式 FAQ |
@@ -78,6 +78,11 @@ agent-ledger 换一条路：**不共享会话，只共享一份文件。**
 
 参考实现已完整跑通并实测验收（连接、写入、读回比对、规则落盘、会话轨迹可读），
 失败模式记录在 [docs/verification.md](docs/verification.md)。
+
+参考实现后来又接入了第二个本地成员：一个桌面编程智能体（Codex），
+经全局 `AGENTS.md` 入伙、探针验收全过，并可由云端经其自带命令行引擎
+远程无头派单（与另外两个成员共用同一本账本）。这证明协议不绑单一平台：
+任何"有注入式指令区、能读写共享文件夹"的智能体都能用同一套规矩入伙。
 
 ## 快速开始
 
