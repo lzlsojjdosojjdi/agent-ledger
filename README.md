@@ -1,34 +1,37 @@
-# agent-ledger《双智能体共享账本》
+# agent-ledger《多智能体共享账本》
 
 > **共享数据，不共享脑子。**
 > Share the data, not the brain.
 
 ## English summary
 
-agent-ledger is a protocol and template set for letting a cloud agent and a local
-agent collaborate through one shared folder. The two agents do **not** share
-conversation context, session credentials, or a merged memory. They share exactly
-one thing: a human-readable ledger document (current state / todos / hard rules /
-governance / receipt area) that both sides read and write under strict rules.
-The cloud agent owns the document body; the local agent only appends receipts.
+agent-ledger is a protocol and template set for letting multiple AI agents —
+one cloud agent and several local agents — collaborate through one shared folder.
+The agents do **not** share conversation context, session credentials, or a merged
+memory. They share exactly one thing: a human-readable ledger document
+(member roster / current state / todos / hard rules / governance / receipt area)
+that all members read and write under strict rules.
+The cloud agent owns the document body; local members only append receipts.
 Credentials never enter the ledger. This repository contains the protocol and
-templates only — the transport layer and the local agent platform are third-party
+templates only — the transport layer and the local agent platforms are third-party
 projects (see "Reference implementation").
 
 ## 解决什么问题
 
-同时用两个智能体的人，每天都在手动搬运上下文：在 A 窗口问完，把结论复制到 B 窗口；
-B 干完活，再把结果粘回 A。更糟的是两边各记各的，状态对不上时谁也不知道听谁的。
+同时用多个智能体的人，每天都在手动搬运上下文：在 A 窗口问完，把结论复制到 B 窗口；
+B 干完活，再把结果粘回 A。更糟的是各记各的，状态对不上时谁也不知道听谁的。
 
 常见的"解决方案"是把两个账号的会话凭据交给一个中间程序托管，让它冒充用户在两边转发消息。
 那等于把账号本身交出去——见 [安全模型](docs/security-model.md)。
 
 agent-ledger 换一条路：**不共享会话，只共享一份文件。**
 
-- 云端智能体（`<CLOUD_AGENT>`）：长于记忆、规划、审查，但碰不到你的电脑。
-- 本地智能体（`<LOCAL_AGENT>`）：就在你的电脑上，能跑命令、改配置、操作软件，但没有跨会话的全局视角。
-- 两者通过一个共享文件夹（`<SHARED_FOLDER>`）里的一份交接文档协作：状态写在文档里，
+- 云端智能体（`<CLOUD_AGENT>`，一个）：长于记忆、规划、审查，但碰不到你的电脑。
+- 本地智能体（`<LOCAL_AGENT>`，可多个）：就在你的电脑上，能跑命令、改配置、操作软件，
+  各有地盘，但都没有跨会话的全局视角。
+- 全体通过一个共享文件夹（`<SHARED_FOLDER>`）里的一份交接文档协作：状态写在文档里，
   活派在文档里，结果以"回执"形式追加回文档里。用户的新决定先落文档，再视为生效。
+  谁是谁、适合干什么，登记在文档开头的**成员名册**里。
 
 ## 结构示意
 
@@ -37,16 +40,17 @@ agent-ledger 换一条路：**不共享会话，只共享一份文件。**
                        /                      \
               直接下令                        直接下令
              /                                  \
-   <CLOUD_AGENT>                          <LOCAL_AGENT>
-   云端：记忆 / 规划 / 审查                 本地：执行 / 操作 / 落地
+   <CLOUD_AGENT>                     <LOCAL_AGENT_1..N>
+   云端：记忆 / 规划 / 审查           本地成员们：执行 / 操作 / 落地
              \                                  /
               \      <SHARED_FOLDER>           /
                └──  handoff-doc.md（账本）───┘
+                    ├─ 成员名册   （云端维护）
                     ├─ 当前状态   （云端维护）
                     ├─ 待办       （云端维护）
                     ├─ 硬规矩     （云端维护）
-                    ├─ 治理规矩   （双方遵守）
-                    └─ 回执区     （本地只许在此追加）
+                    ├─ 治理规矩   （全体遵守）
+                    └─ 回执区     （成员只许在此追加）
 
    传输层：文件夹级授权的文件连接器（见"参考实现"）
    凭据：  只走连接器自身的安全交付渠道，永不进账本
@@ -80,6 +84,16 @@ agent-ledger 换一条路：**不共享会话，只共享一份文件。**
 - **模型供应**（与本协议正交，仅如实记录参考实现的环境）：各成员的模型
   经本地网关 Magpie（第三方开源项目）调用免费模型；本协议对模型与网关
   无任何要求，换任何供应方式都不影响账本协作。
+
+**参考实现的成员名册**（现有四个成员，全部经同一套规矩入伙、共用一本账本；
+分工按位置与实测表现定，不按"谁更聪明"）：
+
+| 成员 | 位置 | 适合 | 不适合 |
+| --- | --- | --- | --- |
+| 云端智能体 | 云端 | 长期记忆、规划、派单、交叉审查与裁定、对外内容审查；用户用手机即可达，是全体成员的总管 | 直接操作本地 GUI——够不着键盘，只能经连接器派单 |
+| DSH | 本地桌面 | 需要眼睛和手的活：看屏幕、操作桌面软件、插件生态；可经消息桥被用户远程触发 | 长上下文重活（免费渠道的长流式输出脆弱）；自维护全局状态（以账本为准） |
+| Claude Code | 本地命令行 | 边界清楚、一次交付的批量工程：写脚本、数据处理、生成成套文件（无头 `-p` 形态） | 需要中途来回商量的活（无头是一次性的）；其交互形态在参考环境里未打通 |
+| Codex | 本地桌面 + 命令行 | 交互式结对编程：边聊边改、项目内持续协作；也可无头远程派单 | 拿它自己的配置目录当工作区（权限特制，写不进）；无人值守长跑要先限步数 |
 
 参考实现已完整跑通并实测验收（连接、写入、读回比对、规则落盘、会话轨迹可读），
 失败模式记录在 [docs/verification.md](docs/verification.md)。
