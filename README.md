@@ -1,5 +1,7 @@
 # agent-ledger《多智能体共享账本》
 
+[![License: MIT](https://img.shields.io/github/license/lzlsojjdosojjdi/agent-ledger)](LICENSE) [![Stars](https://img.shields.io/github/stars/lzlsojjdosojjdi/agent-ledger)](https://github.com/lzlsojjdosojjdi/agent-ledger/stargazers)
+
 > **共享数据，不共享脑子。**
 > Share the data, not the brain.
 
@@ -67,7 +69,14 @@ agent-ledger 换一条路：**不共享会话，只共享一份文件。**
 | 验收清单 | [docs/verification.md](docs/verification.md) | 规则落盘怎么验、回执怎么查、实测失败模式 FAQ |
 | 上下文卫生 | [docs/context-hygiene.md](docs/context-hygiene.md) | 短会话 + 限输出：为什么智能体越干越慢，以及为什么这条要用规矩而不是插件/技能实现 |
 | 派单与远程触发 | [docs/dispatch.md](docs/dispatch.md) | 云端无头派单的配方（挖入口、钉模型、预授权、切小任务），与用户经消息桥（如微信）远程触发本地智能体的实测坑 |
+| 参考架构 | [docs/architecture.md](docs/architecture.md) | 一份真在跑的多智能体系统全图：席位分工、传输层、手机三档操作、模型网关、MCP 工具层、冻结门与验收纪律 |
 | 云端记忆导出 | [docs/memory-export.md](docs/memory-export.md) | 记忆通道不对称的解法：云端维护精选快照放进共享文件夹，事件驱动 + 定时保底，本地只读 |
+
+## 参考架构
+
+本协议的作者本人就运行着一套基于它的多智能体系统（双云端智能体 + 云服务器常驻引擎 +
+电脑四智能体 + 手机双智能体）。完整架构、传输层设计、手机不抢屏三档操作、
+模型网关同步纪律、MCP 工具层与验收规矩，见 [docs/architecture.md](docs/architecture.md)。
 
 ## 参考实现（如实注明）
 
