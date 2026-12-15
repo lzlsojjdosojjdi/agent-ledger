@@ -1,0 +1,20 @@
+[Unit]
+Description=agent-ledger ledger daemon
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/agent-ledger/server
+ExecStart=/usr/bin/node %h/agent-ledger/server/ledgerd.mjs
+Restart=on-failure
+Environment=LEDGER_HOST=127.0.0.1
+Environment=LEDGER_PORT=8730
+Environment=LEDGER_DATA=%h/agent-ledger/data
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/agent-ledger/data
+
+[Install]
+WantedBy=multi-user.target
